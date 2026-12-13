@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rin Player</string>
+    <string name="widget_name">Rin Player</string>
+    <string name="widget_desc">再生中の曲と操作ボタン（大きさに合わせてボタンが増えます）</string>
+</resources>

@@ -1,0 +1,11 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+*.iml
+.idea/
+dist/
+bugreport-*.zip
+*.m4a
+*.mp3
+*.wav

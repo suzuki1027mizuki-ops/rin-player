@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 小さいとき（横 2〜3 マス）: ジャケットと前・再生・次 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:gravity="center"
+    android:orientation="horizontal"
+    android:padding="6dp">
+
+    <ImageView
+        android:id="@+id/w_art"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="@drawable/widget_art_bg"
+        android:clipToOutline="true"
+        android:contentDescription="開く"
+        android:scaleType="centerCrop"
+        android:src="@drawable/ic_w_note" />
+
+    <ImageButton
+        android:id="@+id/w_prev"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="前の曲"
+        android:src="@drawable/ic_w_prev" />
+
+    <ImageButton
+        android:id="@+id/w_play"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="再生"
+        android:src="@drawable/ic_w_play" />
+
+    <ImageButton
+        android:id="@+id/w_next"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="次の曲"
+        android:src="@drawable/ic_w_next" />
+</LinearLayout>
