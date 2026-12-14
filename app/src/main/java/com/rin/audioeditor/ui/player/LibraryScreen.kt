@@ -2,24 +2,18 @@ package com.rin.audioeditor.ui.player
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -194,7 +188,7 @@ private fun LibraryRoot(stack: SnapshotStateList<LibPage>, onRequestPermission: 
                 when (p) {
                     0 -> if (songs.isEmpty()) Empty("曲が見つかりません")
                     else SongList(songs, "all", label = { songLabel(it, songSort) }, visible = pager.settledPage == 0)
-                    1 -> AlbumGrid(albums, { albumLabel(it, albumSort) }) { stack.add(LibPage.AlbumPage(it)) }
+                    1 -> GroupList(albums, { albumLabel(it, albumSort) }) { al -> AlbumRow(al) { stack.add(LibPage.AlbumPage(al.id)) } }
                     2 -> GroupList(artists, { initial(it.name) }) { ar ->
                         GroupRow(Icons.Filled.Person, ar.name, "${ar.songs.size}曲・${ar.albumCount}アルバム") { stack.add(LibPage.ArtistPage(ar.name)) }
                     }
@@ -235,35 +229,19 @@ private fun Empty(text: String) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(text, color = SubText) }
 }
 
+/** アルバムの一行（曲の行と同じ並び: ジャケット・名前・アーティストと曲数）。 */
 @Composable
-private fun AlbumGrid(albums: List<com.rin.audioeditor.player.Album>, label: (com.rin.audioeditor.player.Album) -> String, onOpen: (Long) -> Unit) {
-    val state = rememberLazyGridState()
-    Box(Modifier.fillMaxSize()) {
-        LazyVerticalGrid(
-            GridCells.Adaptive(150.dp),
-            Modifier.fillMaxSize().padding(end = if (albums.size >= 40) ScrollerWidth else 0.dp),
-            state = state,
-            contentPadding = PaddingValues(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            itemsIndexed(albums, key = { _, al -> al.id }) { _, al ->
-                Column(Modifier.clickable { onOpen(al.id) }) {
-                    Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
-                        AlbumArt(al.songs.first(), 168.dp, Modifier.fillMaxSize())
-                    }
-                    Text(al.name, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
-                    Text(al.artist, fontSize = 12.sp, color = SubText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
+private fun AlbumRow(al: com.rin.audioeditor.player.Album, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp).heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AlbumArt(al.songs.first(), 44.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(al.name, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${al.artist} ・ ${al.songs.size}曲", fontSize = 12.sp, color = SubText, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        FastScroller(
-            count = albums.size,
-            first = { state.firstVisibleItemIndex },
-            visible = { state.layoutInfo.visibleItemsInfo.size },
-            scrollTo = { state.scrollToItem(it) },
-            label = { label(albums[it]) },
-        )
     }
 }
 
