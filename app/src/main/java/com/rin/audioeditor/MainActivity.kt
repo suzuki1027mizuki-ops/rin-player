@@ -46,6 +46,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -145,6 +146,7 @@ private fun App(store: ProjectStore, settings: Settings, sharedUrl: String?, onS
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var settingsVersion by remember { mutableIntStateOf(0) }
     val libStack = remember { mutableStateListOf<LibPage>() }
+    val tabStates = rememberSaveableStateHolder()
     val snackbar = remember { SnackbarHostState() }
 
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { Library.refresh() }
@@ -260,6 +262,8 @@ private fun App(store: ProjectStore, settings: Settings, sharedUrl: String?, onS
                     },
                 ) { pad ->
                     val m = Modifier.padding(pad).consumeWindowInsets(pad)
+                    // 下のタブを切り替えて戻ってきたとき、前の状態（ライブラリのタブ・スクロール位置など）のまま出す
+                    tabStates.SaveableStateProvider(a.tab) {
                     when (a.tab) {
                         MainActivity.TAB_LIBRARY -> LibraryScreen(libStack, m, requestPerms) { showSettings = true }
                         MainActivity.TAB_QUEUE -> QueueScreen(m)
@@ -267,6 +271,7 @@ private fun App(store: ProjectStore, settings: Settings, sharedUrl: String?, onS
                             HomeScreen(store, settings, onOpen = { projectId = it }, onOpenSettings = { showSettings = true })
                         }
                         else -> DownloadScreen(m, sharedUrl, onSharedUrlUsed)
+                    }
                     }
                 }
                 AnimatedVisibility(

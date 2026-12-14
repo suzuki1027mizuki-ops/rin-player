@@ -57,6 +57,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
@@ -161,7 +162,8 @@ fun QueueScreen(modifier: Modifier) {
                     }
                 }
             } else {
-                QueueList(q.id, q.items, if (isActive) q.index else -1)
+                // キューごとにスクロール位置を分ける（別のキューを見たとき、前のキューの位置のままにならないように）
+                key(q.id) { QueueList(q.id, q.items, if (isActive) q.index else -1, q.index) }
             }
         }
     }
@@ -194,15 +196,16 @@ fun QueueScreen(modifier: Modifier) {
 
 /** キューの曲一覧。右端のつまみ（≡）をドラッグして並べ替える。 */
 @Composable
-private fun QueueList(queueId: Long, items: List<Long>, current: Int) {
+private fun QueueList(queueId: Long, items: List<Long>, current: Int, startAt: Int) {
     val a = LocalActions.current
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val minPx = with(density) { 48.dp.toPx() }
     val flingPx = with(density) { 600.dp.toPx() }
     val state = rememberLazyListState()
+    // 開いたとき、再生中（再生していないキューは前に聞いていた）曲が見えるようにする
     LaunchedEffect(queueId) {
-        if (current > 2) state.scrollToItem(current - 2)
+        if (startAt > 2) state.scrollToItem(startAt - 2)
     }
     Box(Modifier.fillMaxSize()) {
         ReorderableList(

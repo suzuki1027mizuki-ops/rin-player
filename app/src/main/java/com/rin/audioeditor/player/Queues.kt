@@ -143,7 +143,7 @@ object Playlists {
         var id = 0L
         update { list ->
             id = (list.maxOfOrNull { it.id } ?: 0) + 1
-            list + Playlist(id, name, items)
+            list + Playlist(id, name, items.distinct())
         }
         return id
     }
@@ -157,7 +157,7 @@ object Playlists {
 
     fun add(id: Long, songs: List<Long>) = edit(id) { p ->
         // 同じ曲を二重に入れない
-        p.copy(items = p.items + songs.filter { it !in p.items })
+        p.copy(items = p.items + songs.distinct().filter { it !in p.items })
     }
 
     fun removeAt(id: Long, index: Int) = edit(id) { p ->

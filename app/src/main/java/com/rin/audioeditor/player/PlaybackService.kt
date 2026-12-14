@@ -20,6 +20,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
@@ -96,7 +97,9 @@ class PlaybackService : MediaSessionService() {
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        session = MediaSession.Builder(this, player).setCallback(callback).setSessionActivity(open).build()
+        session = MediaSession.Builder(this, player).setCallback(callback).setSessionActivity(open)
+            .setBitmapLoader(CacheBitmapLoader(SongArtLoader(this)))
+            .build()
         instance = this
 
         // 曲の一覧を読み終えたら、前回のキューを復元する

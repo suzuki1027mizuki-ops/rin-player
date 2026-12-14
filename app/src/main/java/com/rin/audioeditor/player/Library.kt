@@ -33,7 +33,6 @@ data class Song(
     val mime: String,
 ) {
     val uri: Uri get() = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
-    val artUri: Uri get() = ContentUris.withAppendedId(ALBUM_ART, albumId)
 
     fun toMediaItem(): MediaItem {
         val b = MediaItem.Builder().setMediaId(id.toString())
@@ -44,7 +43,8 @@ data class Song(
                 .setTitle(title)
                 .setArtist(artist)
                 .setAlbumTitle(album)
-                .setArtworkUri(artUri)
+                // 曲そのものの URI。PlaybackService の SongArtLoader が、その曲に埋め込まれた画像を読む
+                .setArtworkUri(uri)
                 .setIsPlayable(true)
                 .setIsBrowsable(false)
                 .build()
@@ -52,7 +52,6 @@ data class Song(
     }
 
     companion object {
-        val ALBUM_ART: Uri = Uri.parse("content://media/external/audio/albumart")
         const val UNKNOWN = "<不明>"
     }
 }

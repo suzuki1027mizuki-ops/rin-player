@@ -18,6 +18,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 
 /** 画面からプレーヤー（PlaybackService）を操作する窓口。状態は Compose から直接読める。 */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 object PlayerConn {
     private var future: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
@@ -235,8 +236,14 @@ object PlayerConn {
     fun removeAt(queueId: Long, index: Int) {
         if (queueId == Queues.current.activeId) withC { it.removeMediaItem(index) }
         else Queues.edit(queueId) { q ->
+            if (index !in q.items.indices) return@edit q
             val items = q.items.filterIndexed { i, _ -> i != index }
-            q.copy(items = items, index = if (index < q.index) q.index - 1 else q.index.coerceAtMost((items.size - 1).coerceAtLeast(0)))
+            q.copy(
+                items = items,
+                index = if (index < q.index) q.index - 1 else q.index.coerceAtMost((items.size - 1).coerceAtLeast(0)),
+                // 途中まで聞いていた曲を外したら、次の曲は頭から
+                positionMs = if (index == q.index) 0L else q.positionMs,
+            )
         }
     }
 

@@ -61,6 +61,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
@@ -105,12 +106,25 @@ fun LibraryScreen(
 ) {
     BackHandler(enabled = stack.isNotEmpty()) { stack.removeAt(stack.lastIndex) }
     val page = stack.lastOrNull()
+    // 開いた画面の状態（選んでいたタブ・スクロール位置など）を、上に別の画面を開いている間も覚えておく。
+    // これが無いと、アルバムを開いて戻ったときに「曲」タブの先頭に戻ってしまう
+    val holder = rememberSaveableStateHolder()
+    val keys = stack.mapIndexed { i, p -> "$i:$p" }
+    val known = remember { mutableSetOf<String>() }
+    LaunchedEffect(keys) {
+        // 閉じた画面の状態は捨てる（次に開いたときは最初から）
+        (known - keys.toSet()).forEach { holder.removeState(it) }
+        known.clear()
+        known.addAll(keys)
+    }
     Box(modifier) {
-        when (page) {
-            null -> LibraryRoot(stack, onRequestPermission, onOpenSettings)
-            is LibPage.Search -> SearchPage(stack)
-            is LibPage.PlaylistPage -> PlaylistPage(page.id, stack)
-            else -> DetailPage(page, stack)
+        holder.SaveableStateProvider(keys.lastOrNull() ?: "root") {
+            when (page) {
+                null -> LibraryRoot(stack, onRequestPermission, onOpenSettings)
+                is LibPage.Search -> SearchPage(stack)
+                is LibPage.PlaylistPage -> PlaylistPage(page.id, stack)
+                else -> DetailPage(page, stack)
+            }
         }
     }
 }
@@ -178,7 +192,8 @@ private fun LibraryRoot(stack: SnapshotStateList<LibPage>, onRequestPermission: 
             if (LibraryStatus(onRequestPermission)) return@Column
             HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1) { p ->
                 when (p) {
-                    0 -> if (songs.isEmpty()) Empty("曲が見つかりません") else SongList(songs, "all", label = { songLabel(it, songSort) })
+                    0 -> if (songs.isEmpty()) Empty("曲が見つかりません")
+                    else SongList(songs, "all", label = { songLabel(it, songSort) }, visible = pager.settledPage == 0)
                     1 -> AlbumGrid(albums, { albumLabel(it, albumSort) }) { stack.add(LibPage.AlbumPage(it)) }
                     2 -> GroupList(artists, { initial(it.name) }) { ar ->
                         GroupRow(Icons.Filled.Person, ar.name, "${ar.songs.size}曲・${ar.albumCount}アルバム") { stack.add(LibPage.ArtistPage(ar.name)) }

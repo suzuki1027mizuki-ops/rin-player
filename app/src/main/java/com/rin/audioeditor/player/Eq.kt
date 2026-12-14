@@ -333,15 +333,28 @@ class EqProcessor : BaseAudioProcessor() {
 }
 
 /** スリープタイマー。時間が来たら再生を止める。 */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 object SleepTimer {
     private val handler = Handler(Looper.getMainLooper())
     /** 止める時刻（elapsedRealtime）。0 = 設定なし。 */
     var endAt by mutableLongStateOf(0L)
         private set
 
-    private val fire = Runnable {
-        endAt = 0L
-        PlaybackService.pauseNow()
+    private val fire = Runnable { check() }
+
+    /**
+     * Handler の時計は端末が眠っている間は進まないので、実際の時刻（elapsedRealtime）で確かめる。
+     * まだなら残りの時間で置き直す。大きく遅れて動いたときは、止める時刻に再生していなかった
+     * （再生中は端末が眠らない）ということなので、止めずに解除だけする（あとで再生し直した曲を止めないように）。
+     */
+    private fun check() {
+        if (endAt == 0L) return
+        val late = SystemClock.elapsedRealtime() - endAt
+        when {
+            late < -500 -> handler.postDelayed(fire, -late)
+            late > 60_000 -> endAt = 0L
+            else -> { endAt = 0L; PlaybackService.pauseNow() }
+        }
     }
 
     fun set(minutes: Int) {

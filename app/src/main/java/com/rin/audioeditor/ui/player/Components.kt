@@ -58,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -125,7 +126,12 @@ fun totalText(songs: List<Song>): String = "${songs.size}曲・${fmtMs(songs.sum
 
 private object ArtCache {
     val none = Any()
-    val cache = object : LruCache<String, Any>(300) {}
+    // 画像の大きさ（バイト数）で上限を決める（数で決めると、大きい画像ばかりのときメモリが足りなくなる）
+    private val maxBytes = (Runtime.getRuntime().maxMemory() / 8).coerceAtMost(96L * 1024 * 1024).toInt()
+    val cache = object : LruCache<String, Any>(maxBytes) {
+        override fun sizeOf(key: String, value: Any): Int =
+            (value as? ImageBitmap)?.asAndroidBitmap()?.allocationByteCount ?: 64
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -135,8 +141,13 @@ private val artDispatcher = Dispatchers.IO.limitedParallelism(3)
 fun AlbumArt(song: Song?, size: Dp, modifier: Modifier = Modifier, corner: Dp = 6.dp) {
     val ctx = LocalContext.current
     val px = with(LocalDensity.current) { size.roundToPx() }
-    val bucket = if (px <= 160) 160 else 720
-    val key = song?.let { "${it.albumId}:$bucket" }
+    val bucket = when {
+        px <= 160 -> 160
+        px <= 512 -> 512
+        else -> 768
+    }
+    // 曲ごとに読む（アルバムのタグが無い曲は、同じフォルダの曲がみな同じアルバム扱いになるため、アルバムでまとめると別の曲の画像が出る）
+    val key = song?.let { "${it.id}:$bucket" }
     var bmp by remember(key) { mutableStateOf(key?.let { ArtCache.cache.get(it) as? ImageBitmap }) }
     LaunchedEffect(key) {
         if (song == null || key == null || bmp != null || ArtCache.cache.get(key) === ArtCache.none) return@LaunchedEffect
@@ -288,11 +299,14 @@ fun SongList(
     header: (@Composable () -> Unit)? = null,
     label: ((Song) -> String)? = null,
     extraMenu: (Int, Song) -> List<Pair<String, () -> Unit>> = { _, _ -> emptyList() },
+    /** タブで隠れているときは false（選択をやめる。見えないまま戻るボタンが選択の解除に使われないように） */
+    visible: Boolean = true,
 ) {
     val a = LocalActions.current
     val current = PlayerConn.currentId
     val state = rememberLazyListState()
     val sel = rememberSelection()
+    LaunchedEffect(visible) { if (!visible) sel.clear() }
     val offset = if (header != null) 2 else 1
     Box(modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize().padding(end = if (label != null && songs.size >= 40) ScrollerWidth else 0.dp), state = state) {
@@ -353,6 +367,8 @@ fun selectedBg(on: Boolean): Modifier = if (on) Modifier.background(Accent.copy(
 /** 選択中に下に出す操作のバー。all はその一覧の曲（選んだ曲は一覧の順で扱う）。extra は一覧ごとの追加項目。 */
 @Composable
 fun BoxScope.SelectionBar(sel: SongSelection, all: List<Song>, extra: List<Pair<String, (List<Song>) -> Unit>> = emptyList()) {
+    // 曲が消えた（ゴミ箱に移した・隠した）ときは、選択からも外す
+    LaunchedEffect(all) { if (sel.active) sel.ids.retainAll(all.map { it.id }.toSet()) }
     if (!sel.active) return
     val a = LocalActions.current
     BackHandler { sel.clear() }
