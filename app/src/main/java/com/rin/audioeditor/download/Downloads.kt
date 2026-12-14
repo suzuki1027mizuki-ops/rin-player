@@ -60,6 +60,8 @@ class DlTask(val url: String, val opts: DlOptions) {
  */
 object Downloads {
     const val SAVE_DIR = "Music/Rin/"
+    /** ダウンロードした曲のアルバム名（保存先のフォルダ名と同じ） */
+    const val ALBUM = "Rin"
     private const val AUTO_UPDATE_INTERVAL = 7L * 24 * 60 * 60 * 1000
 
     val tasks = mutableStateListOf<DlTask>()
@@ -200,7 +202,9 @@ object Downloads {
                 ui { t.message = "チャプターにタグを付けています…" }
                 retagChapters(ctx, t, chapterFiles, File(dir, "tagged"))
             } else {
-                dir.listFiles().orEmpty().filter { it.isFile && it.extension.lowercase() in AUDIO_EXT }.sortedBy { it.name }
+                val raw = dir.listFiles().orEmpty().filter { it.isFile && it.extension.lowercase() in AUDIO_EXT }.sortedBy { it.name }
+                ui { t.message = "タグを書き込み中…" }
+                retagAlbum(ctx, raw, File(dir, "tagged"))
             }
             if (files.isEmpty()) throw error ?: IllegalStateException("音声ファイルができませんでした")
 
@@ -274,6 +278,18 @@ object Downloads {
                 lastNotify = now
                 DownloadService.refresh(ctx)
             }
+        }
+    }
+
+    /**
+     * 1曲ずつのダウンロード（プレイリストも）は、YouTube に付いているアルバム名を使わず、すべて「Rin」アルバムにまとめる。
+     * （アルバム名が付いている曲だけ別のアルバムに分かれてしまうので。チャプターで分けた曲は動画ごとのアルバムのまま）
+     */
+    private fun retagAlbum(ctx: Context, files: List<File>, out: File): List<File> {
+        out.mkdirs()
+        return files.map { f ->
+            val dst = File(out, f.name)
+            if (Tools.writeTags(ctx, f, dst, mapOf("album" to ALBUM))) dst else f
         }
     }
 

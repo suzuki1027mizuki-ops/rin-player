@@ -12,8 +12,8 @@ android {
         applicationId = "com.rin.audioeditor"
         minSdk = 33
         targetSdk = 35
-        versionCode = 12
-        versionName = "2.7"
+        versionCode = 13
+        versionName = "2.8"
         // yt-dlp（Python）を同梱するのでサイズが大きい。手元のスマホ（arm64）用だけ入れる
         ndk { abiFilters += listOf("arm64-v8a") }
     }
